@@ -3,200 +3,371 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Regjistri i Porosive</title>
+<title>Porositë nga Screenshot</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #1a1a2e; padding: 20px; line-height: 1.5; }
-  .wrap { max-width: 1000px; margin: 0 auto; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
   h1 { font-size: 1.4rem; margin-bottom: 4px; }
   .sub { color: #666; font-size: 0.85rem; margin-bottom: 16px; }
-
   .card { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 16px; }
-
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-  @media (max-width: 600px) { .row, .row3 { grid-template-columns: 1fr; } }
-
+  @media (max-width: 650px) { .row, .row3 { grid-template-columns: 1fr; } }
   .fg { margin-bottom: 10px; }
   label { display: block; font-weight: 600; font-size: 0.8rem; margin-bottom: 3px; color: #333; }
   input, textarea, select { width: 100%; padding: 9px 11px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.92rem; font-family: inherit; }
-  input:focus, textarea:focus, select:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.15); }
-  textarea { min-height: 60px; resize: vertical; }
-
-  button { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+  input:focus, textarea:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.15); }
+  button { padding: 9px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
   .btn-p { background: #1a73e8; color: #fff; } .btn-p:hover { background: #1557b0; }
   .btn-g { background: #188038; color: #fff; } .btn-g:hover { background: #0d652d; }
   .btn-d { background: #d93025; color: #fff; } .btn-d:hover { background: #b3261e; }
   .btn-o { background: #fff; color: #1a73e8; border: 1px solid #1a73e8; } .btn-o:hover { background: #e8f0fe; }
+  .btn-w { background: #f9ab00; color: #fff; } .btn-w:hover { background: #e09600; }
+
+  .drop {
+    border: 2px dashed #bbb; border-radius: 10px; padding: 26px; text-align: center;
+    color: #777; cursor: pointer; transition: 0.15s; background: #fafafa;
+  }
+  .drop:hover, .drop.over { border-color: #1a73e8; background: #eef5ff; color: #1a73e8; }
 
   .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
   .bar input { flex: 1; min-width: 180px; }
 
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .item { background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 10px; position: relative; }
+  .item img { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; cursor: pointer; background: #eee; }
+  .item .status { font-size: 0.78rem; margin-top: 6px; color: #666; }
+  .item .status.ok { color: #188038; }
+  .item .status.err { color: #d93025; }
+  .item .del { position: absolute; top: 6px; right: 6px; background: rgba(217,48,37,0.9); color: #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 0.75rem; line-height: 1; padding: 0; }
+
+  .progress { height: 6px; background: #e5e5e5; border-radius: 3px; overflow: hidden; margin-top: 8px; display: none; }
+  .progress > div { height: 100%; background: #1a73e8; width: 0%; transition: width 0.2s; }
+
   table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   th, td { padding: 8px 9px; text-align: left; border-bottom: 1px solid #eee; vertical-align: top; }
-  th { background: #f8f9fa; font-weight: 600; color: #555; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.3px; }
+  th { background: #f8f9fa; font-weight: 600; color: #555; font-size: 0.75rem; text-transform: uppercase; }
   tr:hover td { background: #f8f9fa; }
-
-  .empty { text-align: center; padding: 30px; color: #888; font-size: 0.9rem; }
-
-  .stat { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
-  .stat div { background: #fff; border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; color: #555; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-  .stat b { color: #1a73e8; font-size: 1rem; }
-
+  .empty { text-align: center; padding: 30px; color: #888; }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 10px 20px; border-radius: 8px; font-size: 0.88rem; opacity: 0; transition: 0.3s; pointer-events: none; z-index: 999; }
   .toast.show { opacity: 1; }
-
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+  .modal.show { display: flex; }
+  .modal img { max-width: 95%; max-height: 90vh; border-radius: 8px; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 600; background: #e8f0fe; color: #1a73e8; }
   .table-scroll { overflow-x: auto; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>📦 Regjistri i Porosive</h1>
-  <p class="sub">Ruajtje automatike në shfletues · Eksport CSV · Gati për GitHub Pages</p>
-
-  <div class="stat">
-    <div>📋 Porosi: <b id="cnt">0</b></div>
-    <div>💰 Total: <b id="sum">0</b> kr</div>
-  </div>
+  <h1>📸 Porositë nga Screenshot</h1>
+  <p class="sub">Ngarko deri në 20 foto njëherësh → OCR lexon tekstin → plotëson fushat → ruaj secilën veçmas</p>
 
   <div class="card">
-    <div class="row3">
-      <div class="fg"><label>Klienti *</label><input id="f_klienti" placeholder="Emri i plotë"></div>
-      <div class="fg"><label>Telefoni *</label><input id="f_telefoni" placeholder="+47..."></div>
-      <div class="fg"><label>Qyteti *</label><input id="f_qyteti" placeholder="Prishtina"></div>
+    <div class="drop" id="drop">
+      📁 Kliko ose tërhiq këtu foto (max 20 njëherësh)
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
     </div>
-    <div class="row">
-      <div class="fg"><label>Adresa *</label><input id="f_adresa" placeholder="Rruga, nr., kodi postar"></div>
-      <div class="fg"><label>Produkti *</label><input id="f_produkti" placeholder="Produkti + dimensionet"></div>
-    </div>
-    <div class="row3">
-      <div class="fg"><label>Çmimi (kr)</label><input id="f_cmimi" type="number" step="0.01" placeholder="0"></div>
-      <div class="fg"><label>Komenti</label><input id="f_komenti" placeholder="Shënime"></div>
-      <div class="fg"><label>Data</label><input id="f_data" readonly style="background:#f5f5f5;"></div>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-      <button class="btn-g" onclick="shto()">💾 Ruaj Porosinë</button>
-      <button class="btn-o" onclick="pastro()">🔄 Pastro</button>
-    </div>
+    <div class="progress" id="progress"><div id="progressBar"></div></div>
+    <div id="queueInfo" style="margin-top:8px;font-size:0.85rem;color:#666;"></div>
   </div>
 
   <div class="card">
     <div class="bar">
-      <input id="kerko" placeholder="🔍 Kërko klient, qytet, produkt..." oninput="render()">
-      <button class="btn-p" onclick="eksportoCSV()">📥 Eksporto CSV</button>
-      <button class="btn-d" onclick="fshijTeGjitha()">🗑️ Fshi të gjitha</button>
+      <button class="btn-p" id="btnProcess" onclick="processAll()" disabled>⚙️ Proceso të gjitha me OCR</button>
+      <button class="btn-g" id="btnSaveAll" onclick="saveAllParsed()" disabled>💾 Ruaj të gjitha si porosi</button>
+      <button class="btn-o" onclick="clearQueue()">🧹 Pastro radhën</button>
     </div>
-    <div class="table-scroll" id="lista"></div>
+    <div class="grid" id="queue"></div>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <input id="kerko" placeholder="🔍 Kërko..." oninput="renderOrders()">
+      <button class="btn-p" onclick="exportCSV()">📥 Eksporto CSV</button>
+      <button class="btn-d" onclick="clearOrders()">🗑️ Fshi të gjitha</button>
+    </div>
+    <div class="table-scroll" id="ordersList"></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="modal" id="modal" onclick="this.classList.remove('show')"><img id="modalImg"></div>
 
 <script>
-const KEY = "porosite_v1";
-let porosite = JSON.parse(localStorage.getItem(KEY) || "[]");
+const KEY = "porosite_v2";
+let orders = JSON.parse(localStorage.getItem(KEY) || "[]");
+let queue = []; // {id, file, dataUrl, status, text, parsed}
+let worker = null;
 
-function toast(m) {
-  const t = document.getElementById("toast");
-  t.textContent = m; t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2000);
-}
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
-}
-function tani() {
-  const d = new Date();
-  return d.toLocaleDateString("sq-AL") + " " + d.toLocaleTimeString("sq-AL", {hour:"2-digit", minute:"2-digit"});
-}
-function ruaj() { localStorage.setItem(KEY, JSON.stringify(porosite)); }
+function toast(m) { const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2200); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function tani(){ const d=new Date(); return d.toLocaleDateString("sq-AL")+" "+d.toLocaleTimeString("sq-AL",{hour:"2-digit",minute:"2-digit"}); }
+function saveOrders(){ localStorage.setItem(KEY, JSON.stringify(orders)); }
 
-function shto() {
-  const k = document.getElementById("f_klienti").value.trim();
-  const t = document.getElementById("f_telefoni").value.trim();
-  const q = document.getElementById("f_qyteti").value.trim();
-  const a = document.getElementById("f_adresa").value.trim();
-  const p = document.getElementById("f_produkti").value.trim();
-  if (!k || !t || !q || !a || !p) { toast("⚠️ Plotësoni fushat *"); return; }
+// ---------- Ngarkimi i fotove ----------
+const drop = document.getElementById("drop");
+const fileInput = document.getElementById("fileInput");
+drop.onclick = () => fileInput.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); };
+fileInput.onchange = e => { addFiles(e.target.files); fileInput.value = ""; };
 
-  porosite.unshift({
-    OrderNr: String(porosite.length + 1).padStart(4, "0"),
-    Klienti: k, Telefoni: t, Qyteti: q, Adresa: a,
-    Cmimi: parseFloat(document.getElementById("f_cmimi").value) || 0,
-    Produkti: p, Komenti: document.getElementById("f_komenti").value.trim(),
-    Hapet: tani()
+function addFiles(files) {
+  const list = Array.from(files).filter(f => f.type.startsWith("image/"));
+  if (!list.length) { toast("⚠️ Vetëm foto!"); return; }
+  const free = 20 - queue.length;
+  if (free <= 0) { toast("⚠️ Maksimumi 20 foto në radhë"); return; }
+  const add = list.slice(0, free);
+  add.forEach(f => {
+    const r = new FileReader();
+    r.onload = e => {
+      queue.push({ id: Date.now()+"_"+Math.random().toString(36).slice(2), file: f, dataUrl: e.target.result, status: "në pritje", text: "", parsed: null });
+      renderQueue();
+    };
+    r.readAsDataURL(f);
   });
-  ruaj(); render(); pastro();
-  toast("✅ Porosia u ruajt");
+  if (list.length > free) toast("⚠️ U shtuan vetëm " + free + " (max 20)");
+  else toast("✅ U shtuan " + add.length + " foto");
 }
 
-function pastro() {
-  ["f_klienti","f_telefoni","f_qyteti","f_adresa","f_produkti","f_cmimi","f_komenti"].forEach(id => document.getElementById(id).value = "");
-  document.getElementById("f_data").value = tani();
+function renderQueue() {
+  const c = document.getElementById("queue");
+  if (!queue.length) { c.innerHTML = '<div class="empty" style="grid-column:1/-1">Nuk ka foto në radhë.</div>'; updateButtons(); return; }
+  c.innerHTML = queue.map((q,i) => {
+    const st = q.status === "ok" ? "ok" : q.status === "err" ? "err" : "";
+    return `<div class="item">
+      <button class="del" onclick="removeQueue(${i})">✕</button>
+      <img src="${q.dataUrl}" onclick="openModal('${q.dataUrl}')">
+      <div class="status ${st}">${esc(q.status)}</div>
+      ${q.parsed ? `<div style="font-size:0.75rem;color:#555;margin-top:4px;">
+        <b>${esc(q.parsed.Klienti||"—")}</b><br>
+        ${esc(q.parsed.Telefoni||"")} ${esc(q.parsed.Qyteti||"")}<br>
+        ${esc(q.parsed.Produkti||"")}
+      </div>` : ""}
+    </div>`;
+  }).join("");
+  updateButtons();
 }
 
-function fshij(nr) {
-  if (!confirm("Fshi porosinë " + nr + "?")) return;
-  porosite = porosite.filter(o => o.OrderNr !== nr);
-  ruaj(); render();
-  toast("🗑️ U fshi");
+function removeQueue(i) { queue.splice(i,1); renderQueue(); }
+function openModal(src){ const m=document.getElementById("modal"); document.getElementById("modalImg").src=src; m.classList.add("show"); }
+function clearQueue(){ if(!queue.length) return; if(!confirm("Pastro radhën?")) return; queue=[]; renderQueue(); }
+
+function updateButtons() {
+  const has = queue.length > 0;
+  document.getElementById("btnProcess").disabled = !has;
+  const done = queue.filter(q => q.parsed).length;
+  document.getElementById("btnSaveAll").disabled = done === 0;
+  document.getElementById("queueInfo").textContent = queue.length
+    ? `📸 ${queue.length} foto · ${done} të procesuara · ${queue.length - done} në pritje`
+    : "";
 }
 
-function fshijTeGjitha() {
-  if (porosite.length === 0) { toast("Nuk ka porosi"); return; }
-  if (!confirm("Fshi TË GJITHA porositë?")) return;
-  porosite = []; ruaj(); render();
-  toast("🗑️ Të gjitha u fshinë");
-}
+// ---------- OCR ----------
+async function processAll() {
+  if (!queue.length) return;
+  document.getElementById("btnProcess").disabled = true;
+  const pb = document.getElementById("progress");
+  pb.style.display = "block";
+  const bar = document.getElementById("progressBar");
 
-function render() {
-  const q = (document.getElementById("kerko").value || "").toLowerCase();
-  const filtruar = porosite.filter(o =>
-    !q || [o.Klienti, o.Telefoni, o.Qyteti, o.Adresa, o.Produkti, o.Komenti].join(" ").toLowerCase().includes(q)
-  );
-  document.getElementById("cnt").textContent = porosite.length;
-  document.getElementById("sum").textContent = porosite.reduce((s,o) => s + (parseFloat(o.Cmimi)||0), 0).toFixed(2);
-
-  const c = document.getElementById("lista");
-  if (filtruar.length === 0) {
-    c.innerHTML = '<div class="empty">' + (porosite.length === 0 ? 'Nuk ka porosi. Plotësoni formularin sipër.' : 'Nuk u gjet asnjë rezultat.') + '</div>';
-    return;
+  if (!worker) {
+    worker = await Tesseract.createWorker("eng");
   }
+
+  for (let i = 0; i < queue.length; i++) {
+    const q = queue[i];
+    if (q.status === "ok") continue;
+    q.status = "duke lexuar..."; renderQueue();
+    try {
+      // Përmirëso kontrastin para OCR (e ndihmon shumë)
+      const pre = await preprocess(q.dataUrl);
+      const { data } = await worker.recognize(pre);
+      q.text = data.text || "";
+      q.parsed = parseFields(q.text);
+      q.status = q.parsed.Klienti || q.parsed.Telefoni || q.parsed.Produkti ? "ok" : "err";
+    } catch (e) {
+      console.error(e);
+      q.status = "err";
+    }
+    bar.style.width = Math.round((i+1)/queue.length*100) + "%";
+    renderQueue();
+  }
+  pb.style.display = "none";
+  bar.style.width = "0%";
+  document.getElementById("btnProcess").disabled = false;
+  updateButtons();
+  toast("✅ OCR përfundoi");
+}
+
+// Përmirëson kontrastin e fotos për OCR më të mirë
+function preprocess(dataUrl) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      const scale = Math.min(2, 1600 / img.width);
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      const d = ctx.getImageData(0, 0, c.width, c.height);
+      const p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const g = 0.299*p[i] + 0.587*p[i+1] + 0.114*p[i+2];
+        const v = g > 140 ? 255 : 0; // threshold
+        p[i]=p[i+1]=p[i+2]=v;
+      }
+      ctx.putImageData(d, 0, 0);
+      resolve(c.toDataURL("image/png"));
+    };
+    img.src = dataUrl;
+  });
+}
+
+// ---------- Nxjerrja e fushave nga teksti ----------
+function parseFields(text) {
+  const t = text.replace(/\r/g, "");
+  const lines = t.split("\n").map(s => s.trim()).filter(Boolean);
+
+  let Klienti = "", Telefoni = "", Qyteti = "", Adresa = "", Produkti = "", Komenti = "", Cmimi = 0;
+
+  // Telefoni: +47..., 04x..., +383..., +355...
+  const phone = t.match(/(\+?\d[\d\s\-]{6,}\d)/);
+  if (phone) Telefoni = phone[1].replace(/\s+/g, " ").trim();
+
+  // Email (ruaj si koment)
+  const email = t.match(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+  if (email && !Komenti) Komenti = "Email: " + email[0];
+
+  // Çmimi: numër i ndjekur nga kr / € / EUR / lek / all
+  const price = t.match(/(\d+[.,]?\d*)\s*(kr|€|EUR|lek|ALL|L)/i);
+  if (price) Cmimi = parseFloat(price[1].replace(",", ".")) || 0;
+
+  // Qyteti: krahaso me listën e qyteteve
+  const qytetet = ["Prishtina","Prizren","Pejë","Gjakova","Ferizaj","Gjilan","Mitrovicë","Vushtrri","Podujevë","Suharekë","Rahovec","Deçan","Istog","Klinë","Drenas","Lipjan","Kacanik","Kaçanik","Tiranë","Tirane","Durrës","Durres","Shkodër","Shkoder","Vlorë","Vlore","Elbasan","Korçë","Korçe","Fier","Berat","Lushnje","Kavajë","Lezhë","Kukës","Gjirokastër","Sarandë","Shkup","Tetovë","Gostivar","Kumanovë","Manastir","Prilep","Veles","Strugë","Ohër"];
+  for (const q of qytetet) {
+    const re = new RegExp("\\b" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
+    if (re.test(t)) { Qyteti = q; break; }
+  }
+
+  // Klienti: linja pas "Klienti", "Emri", "Name", "Customer"
+  const kMatch = t.match(/(?:klienti|klient|emri|name|customer)\s*[:\-]\s*(.+)/i);
+  if (kMatch) Klienti = kMatch[1].trim().split(/\s{2,}|\n/)[0];
+  else if (lines.length) {
+    // linja e parë që nuk është numër/telefon
+    for (const l of lines.slice(0,4)) {
+      if (!/^[\d\s+()-]+$/.test(l) && l.length > 2 && !/klient|order|porosi/i.test(l)) {
+        Klienti = l.slice(0, 60); break;
+      }
+    }
+  }
+
+  // Adresa: pas "adresa", "address", ose linjë me "Rr." / "Rruga" / "St."
+  const aMatch = t.match(/(?:adresa|adresa|address|adr)\s*[:\-]\s*(.+)/i);
+  if (aMatch) Adresa = aMatch[1].trim().split(/\n/)[0];
+  else {
+    const line = lines.find(l => /\b(rr\.|rruga|st\.|street|nr\.|no\.)/i.test(l));
+    if (line) Adresa = line.slice(0, 80);
+  }
+
+  // Produkti: pas "produkti", "produkt", "product", "item"
+  const pMatch = t.match(/(?:produkti|produkt|product|item|artikull)\s*[:\-]\s*(.+)/i);
+  if (pMatch) Produkti = pMatch[1].trim().split(/\n/)[0];
+  else if (lines.length) {
+    // linja më e gjatë që nuk përmban telefon/adresë
+    const cand = lines.filter(l => l.length > 8 && !/^[\d\s+()-]+$/.test(l))
+      .sort((a,b) => b.length - a.length)[0];
+    if (cand && cand !== Klienti) Produkti = cand.slice(0, 100);
+  }
+
+  // Komenti: pas "koment", "shënim", "note", "comment"
+  const mMatch = t.match(/(?:koment|komenti|shënim|shenim|note|comment)\s*[:\-]\s*(.+)/i);
+  if (mMatch) Komenti = (Komenti ? Komenti + " | " : "") + mMatch[1].trim().split(/\n/)[0];
+
+  return { Klienti, Telefoni, Qyteti, Adresa, Cmimi, Produkti, Komenti };
+}
+
+// ---------- Ruajtja e të gjitha ----------
+function saveAllParsed() {
+  const ready = queue.filter(q => q.parsed);
+  if (!ready.length) { toast("⚠️ Asnjë e procesuar"); return; }
+  if (!confirm(`Ruaj ${ready.length} porosi?`)) return;
+
+  ready.forEach(q => {
+    const p = q.parsed;
+    orders.unshift({
+      OrderNr: String(orders.length + 1).padStart(4, "0"),
+      Klienti: p.Klienti || "(pa emër)",
+      Telefoni: p.Telefoni || "",
+      Qyteti: p.Qyteti || "",
+      Adresa: p.Adresa || "",
+      Cmimi: p.Cmimi || 0,
+      Produkti: p.Produkti || "(pa produkt)",
+      Komenti: p.Komenti || "",
+      Hapet: tani()
+    });
+  });
+  saveOrders();
+  queue = [];
+  renderQueue();
+  renderOrders();
+  toast(`✅ U ruajtën ${ready.length} porosi`);
+}
+
+// ---------- Lista e porosive ----------
+function renderOrders() {
+  const q = (document.getElementById("kerko").value || "").toLowerCase();
+  const f = orders.filter(o => !q || [o.Klienti,o.Telefoni,o.Qyteti,o.Adresa,o.Produkti,o.Komenti].join(" ").toLowerCase().includes(q));
+  const c = document.getElementById("ordersList");
+  if (!f.length) { c.innerHTML = '<div class="empty">' + (orders.length ? 'Nuk u gjet asnjë rezultat.' : 'Nuk ka porosi të ruajtura.') + '</div>'; return; }
   c.innerHTML = `<table>
-    <thead><tr>
-      <th>Nr</th><th>Klienti</th><th>Telefoni</th><th>Qyteti</th><th>Adresa</th><th>Produkti</th><th>Çmimi</th><th>Data</th><th></th>
-    </tr></thead>
-    <tbody>
-      ${filtruar.map(o => `<tr>
-        <td><b>${esc(o.OrderNr)}</b></td>
-        <td>${esc(o.Klienti)}</td>
-        <td>${esc(o.Telefoni)}</td>
-        <td>${esc(o.Qyteti)}</td>
-        <td>${esc(o.Adresa)}</td>
-        <td>${esc(o.Produkti)}${o.Komenti ? '<br><small style="color:#888">'+esc(o.Komenti)+'</small>' : ''}</td>
-        <td>${(parseFloat(o.Cmimi)||0).toFixed(2)} kr</td>
-        <td style="font-size:0.78rem;color:#666">${esc(o.Hapet)}</td>
-        <td><button class="btn-d" style="padding:4px 10px;font-size:0.75rem" onclick="fshij('${esc(o.OrderNr)}')">Fshi</button></td>
-      </tr>`).join("")}
-    </tbody>
+    <thead><tr><th>Nr</th><th>Klienti</th><th>Telefoni</th><th>Qyteti</th><th>Adresa</th><th>Produkti</th><th>Çmimi</th><th>Data</th><th></th></tr></thead>
+    <tbody>${f.map(o => `<tr>
+      <td><b>${esc(o.OrderNr)}</b></td>
+      <td>${esc(o.Klienti)}</td>
+      <td>${esc(o.Telefoni)}</td>
+      <td>${esc(o.Qyteti)}</td>
+      <td>${esc(o.Adresa)}</td>
+      <td>${esc(o.Produkti)}${o.Komenti?'<br><small style="color:#888">'+esc(o.Komenti)+'</small>':''}</td>
+      <td>${(parseFloat(o.Cmimi)||0).toFixed(2)} kr</td>
+      <td style="font-size:0.78rem;color:#666">${esc(o.Hapet)}</td>
+      <td><button class="btn-d" style="padding:4px 10px;font-size:0.75rem" onclick="delOrder('${esc(o.OrderNr)}')">Fshi</button></td>
+    </tr>`).join("")}</tbody>
   </table>`;
 }
 
-function eksportoCSV() {
-  if (porosite.length === 0) { toast("⚠️ Nuk ka porosi"); return; }
+function delOrder(nr) {
+  if (!confirm("Fshi porosinë " + nr + "?")) return;
+  orders = orders.filter(o => o.OrderNr !== nr);
+  saveOrders(); renderOrders();
+  toast("🗑️ U fshi");
+}
+
+function clearOrders() {
+  if (!orders.length) return;
+  if (!confirm("Fshi TË GJITHA porositë?")) return;
+  orders = []; saveOrders(); renderOrders();
+  toast("🗑️ Të gjitha u fshinë");
+}
+
+function exportCSV() {
+  if (!orders.length) { toast("⚠️ Nuk ka porosi"); return; }
   const H = ["OrderNr","Klienti","Telefoni","Qyteti","Adresa","Cmimi","Produkti","Komenti","Hapet"];
-  const e = v => { v = String(v ?? ""); return (v.includes(",")||v.includes('"')||v.includes("\n")) ? '"'+v.replace(/"/g,'""')+'"' : v; };
-  const rows = porosite.map(o => H.map(h => e(o[h])).join(","));
-  const blob = new Blob(["\uFEFF" + H.join(",") + "\n" + rows.join("\n")], {type:"text/csv;charset=utf-8;"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "porosite.csv";
-  a.click();
+  const e = v => { v=String(v??""); return (v.includes(",")||v.includes('"')||v.includes("\n"))?'"'+v.replace(/"/g,'""')+'"':v; };
+  const rows = orders.map(o => H.map(h => e(o[h])).join(","));
+  const blob = new Blob(["\uFEFF"+H.join(",")+"\n"+rows.join("\n")], {type:"text/csv;charset=utf-8;"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download="porosite.csv"; a.click();
   URL.revokeObjectURL(a.href);
   toast("📥 CSV u eksportua");
 }
 
-pastro();
-render();
+renderQueue();
+renderOrders();
 </script>
 </body>
 </html>
